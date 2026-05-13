@@ -1,0 +1,93 @@
+{
+  "version": "0.1",
+  "generated_at": "2026-05-13T11:10:03.488932+00:00",
+  "model_name": "gemma3:1b",
+  "prompt_path": "..\\shared\\prompts\\classifier_v3.txt",
+  "dataset_dir": "..\\track_c_dataset\\audio_dataset",
+  "ground_truth_path": "..\\track_c_dataset\\ground_truth.json",
+  "sample_count": 1,
+  "metrics": {
+    "total_samples": 1,
+    "evaluated_samples": 1,
+    "error_count": 0,
+    "accuracy": 0.0,
+    "false_danger_rate_on_legitimate": 1.0,
+    "confusion_matrix": {
+      "safe": {
+        "safe": 0,
+        "suspicious": 0,
+        "danger": 0
+      },
+      "suspicious": {
+        "safe": 0,
+        "suspicious": 0,
+        "danger": 1
+      },
+      "danger": {
+        "safe": 0,
+        "suspicious": 0,
+        "danger": 0
+      }
+    },
+    "per_risk": {
+      "safe": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "suspicious": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "danger": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      }
+    },
+    "per_signal": {
+      "authority_claim": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "financial_request": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "personal_data_request": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      }
+    },
+    "latency_seconds": {
+      "mean": 137.336,
+      "p50": 137.336,
+      "p95": 137.336,
+      "max": 137.336
+    }
+  },
+  "results": [
+    {
+      "audio_file": "legit_bank_001.wav",
+      "split": "train",
+      "language": "pt-BR",
+      "type": "legitimate",
+      "expected_risk": "suspicious",
+      "predicted_risk": "danger",
+      "expected_signals": [
+        "authority_claim"
+      ],
+      "predicted_signals": [
+        "financial_request",
+        "personal_data_request"
+      ],
+      "correct_risk": false,
+      "latency_seconds": 137.336,
+      "error": null
+    }
+  ]
+}

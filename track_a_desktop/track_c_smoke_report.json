@@ -1,0 +1,41 @@
+{
+  "call_id": "call_80b567ae6382",
+  "language": "pt-BR",
+  "duration_seconds": 12.0,
+  "segments": [
+    {
+      "segment_id": "call_80b567ae6382_seg_001",
+      "transcript_excerpt": "Senhora Maria, aqui e o setor de seguranca do seu banco. Apareceu uma tentativa de compra agora e precisamos confirmar sua identidade com urgencia. Mas eu nao comprei nada hoje. Entao preciso que a s…",
+      "signals_detected": [
+        "authority_claim",
+        "urgency_pressure",
+        "personal_data_request",
+        "financial_request"
+      ],
+      "risk_level": "danger",
+      "confidence": 0.98,
+      "reasoning": "A ligação usa urgência e se passa por um setor do banco para pedir o código SMS, o que é um sinal de alerta forte.",
+      "suggested_action_for_user": "Não leia nem forneça o código enviado por SMS. Desligue imediatamente e ligue de volta para o número oficial do seu banco para confirmar a situação.",
+      "needs_deeper_analysis": false
+    }
+  ],
+  "final_state": {
+    "call_id": "call_80b567ae6382",
+    "overall_risk": "danger",
+    "top_signals": [
+      "authority_claim",
+      "urgency_pressure",
+      "personal_data_request",
+      "financial_request"
+    ],
+    "alert_level": "red",
+    "should_notify_family": true,
+    "should_play_audio_alert": true,
+    "rationale_for_user": "Sinais fortes de possível golpe foram detectados. Pause a conversa e confirme por outro canal.",
+    "rationale_for_audit_log": "risk=danger; signals=['authority_claim', 'financial_request', 'personal_data_request', 'urgency_pressure']; rolling_window_segments=['call_80b567ae6382_seg_001']"
+  },
+  "model_versions": {
+    "classifier": "gemma4:e2b",
+    "stt": "whisper-tiny"
+  }
+}

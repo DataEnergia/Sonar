@@ -1,0 +1,87 @@
+{
+  "version": "0.1",
+  "generated_at": "2026-05-13T03:05:06.319274+00:00",
+  "model_name": "gemma4:e2b",
+  "dataset_dir": "..\\track_c_dataset\\audio_dataset",
+  "ground_truth_path": "..\\track_c_dataset\\ground_truth.json",
+  "sample_count": 1,
+  "metrics": {
+    "total_samples": 1,
+    "evaluated_samples": 1,
+    "error_count": 0,
+    "accuracy": 1.0,
+    "false_danger_rate_on_legitimate": 0.0,
+    "confusion_matrix": {
+      "safe": {
+        "safe": 0,
+        "suspicious": 0,
+        "danger": 0
+      },
+      "suspicious": {
+        "safe": 0,
+        "suspicious": 1,
+        "danger": 0
+      },
+      "danger": {
+        "safe": 0,
+        "suspicious": 0,
+        "danger": 0
+      }
+    },
+    "per_risk": {
+      "safe": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "suspicious": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "danger": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      }
+    },
+    "per_signal": {
+      "authority_claim": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "urgency_pressure": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      }
+    },
+    "latency_seconds": {
+      "mean": 153.313,
+      "p50": 153.313,
+      "p95": 153.313,
+      "max": 153.313
+    }
+  },
+  "results": [
+    {
+      "audio_file": "legit_bank_001.wav",
+      "split": "train",
+      "language": "pt-BR",
+      "type": "legitimate",
+      "expected_risk": "suspicious",
+      "predicted_risk": "suspicious",
+      "expected_signals": [
+        "authority_claim"
+      ],
+      "predicted_signals": [
+        "authority_claim",
+        "urgency_pressure"
+      ],
+      "correct_risk": true,
+      "latency_seconds": 153.313,
+      "error": null
+    }
+  ]
+}

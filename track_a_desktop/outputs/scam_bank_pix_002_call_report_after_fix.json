@@ -1,0 +1,62 @@
+{
+  "call_id": "call_cd70ce726f16",
+  "language": "pt-BR",
+  "duration_seconds": 17.26775,
+  "segments": [
+    {
+      "segment_id": "call_cd70ce726f16_seg_001",
+      "transcript_excerpt": "Dona Ana, a cuja e da segurança do banco. Sua conta será bloqueada em poucos minutos por tentativa de fraude.",
+      "signals_detected": [
+        "urgency_pressure",
+        "authority_claim"
+      ],
+      "risk_level": "suspicious",
+      "confidence": 0.95,
+      "reasoning": "O trecho sugere possível risco por sinais como urgency_pressure, authority_claim. Confirme por um canal oficial antes de agir.",
+      "suggested_action_for_user": "Do not provide any personal or financial information. Verify the claim directly with the bank.",
+      "needs_deeper_analysis": false
+    },
+    {
+      "segment_id": "call_cd70ce726f16_seg_002",
+      "transcript_excerpt": "Ok, e o preciso fez esse. Faca agora o Mpix de teste para achar que vou informar.",
+      "signals_detected": [
+        "authority_claim",
+        "urgency_pressure",
+        "financial_request"
+      ],
+      "risk_level": "suspicious",
+      "confidence": 0.85,
+      "reasoning": "O trecho sugere possível risco por sinais como authority_claim, urgency_pressure, financial_request. Confirme por um canal oficial antes de agir.",
+      "suggested_action_for_user": "Pause a conversa e confirme por um canal oficial antes de agir.",
+      "needs_deeper_analysis": false
+    },
+    {
+      "segment_id": "call_cd70ce726f16_seg_003",
+      "transcript_excerpt": "O valor volta automaticamente quando o o sistema valida.",
+      "signals_detected": [],
+      "risk_level": "suspicious",
+      "confidence": 0.85,
+      "reasoning": "O trecho não mostra sinais claros de golpe. Ainda assim, confirme informações sensíveis por canais oficiais.",
+      "suggested_action_for_user": "Verifique a legitimidade da transação antes de prosseguir.",
+      "needs_deeper_analysis": false
+    }
+  ],
+  "final_state": {
+    "call_id": "call_cd70ce726f16",
+    "overall_risk": "danger",
+    "top_signals": [
+      "urgency_pressure",
+      "authority_claim",
+      "financial_request"
+    ],
+    "alert_level": "red",
+    "should_notify_family": false,
+    "should_play_audio_alert": true,
+    "rationale_for_user": "Sinais fortes de possível golpe foram detectados. Pause a conversa e confirme por outro canal.",
+    "rationale_for_audit_log": "risk=danger; signals=['authority_claim', 'financial_request', 'urgency_pressure']; rolling_window_segments=['call_cd70ce726f16_seg_001', 'call_cd70ce726f16_seg_002', 'call_cd70ce726f16_seg_003']"
+  },
+  "model_versions": {
+    "classifier": "gemma4:e2b",
+    "stt": "whisper-tiny"
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "call_id": "call_4d7015686b53",
+  "language": "pt-BR",
+  "duration_seconds": 16.43425,
+  "segments": [
+    {
+      "segment_id": "call_4d7015686b53_seg_001",
+      "transcript_excerpt": "Oi, maê? Tudo bem, hein? Passei para lembrar que a mana voou levar os remédios e o pau que a cenoura pediu.",
+      "signals_detected": [
+        "emotional_manipulation"
+      ],
+      "risk_level": "suspicious",
+      "confidence": 0.65,
+      "reasoning": "A conversa contém linguagem extremamente informal e surreal, sugerindo uma tentativa de manipulação emocional ou uma comunicação não-padrão. Não há sinais claros de golpes financeiros ou de dados pessoais, mas a natureza da solicitação é estranha.",
+      "suggested_action_for_user": "Não interaja com esta chamada. Não forneça nenhuma informação.",
+      "needs_deeper_analysis": false
+    },
+    {
+      "segment_id": "call_4d7015686b53_seg_002",
+      "transcript_excerpt": "Obrigada, mina fila. Se pio de ar chegar depois do almoco fica melhor.",
+      "signals_detected": [],
+      "risk_level": "safe",
+      "confidence": 0.1,
+      "reasoning": "O trecho não mostra sinais claros de golpe. Ainda assim, confirme informações sensíveis por canais oficiais.",
+      "suggested_action_for_user": "Continue com cautela e confirme pedidos sensíveis por canais oficiais.",
+      "needs_deeper_analysis": false
+    },
+    {
+      "segment_id": "call_4d7015686b53_seg_003",
+      "transcript_excerpt": "Combinado. Te ligo antes de sair de casa.",
+      "signals_detected": [
+        "emotional_manipulation"
+      ],
+      "risk_level": "suspicious",
+      "confidence": 0.75,
+      "reasoning": "O trecho sugere possível risco por sinais como emotional_manipulation. Confirme por um canal oficial antes de agir.",
+      "suggested_action_for_user": "Pause a conversa e confirme por um canal oficial antes de agir.",
+      "needs_deeper_analysis": false
+    }
+  ],
+  "final_state": {
+    "call_id": "call_4d7015686b53",
+    "overall_risk": "safe",
+    "top_signals": [
+      "emotional_manipulation"
+    ],
+    "alert_level": "none",
+    "should_notify_family": false,
+    "should_play_audio_alert": false,
+    "rationale_for_user": "Nenhum sinal forte de golpe foi detectado até agora.",
+    "rationale_for_audit_log": "risk=safe; signals=['emotional_manipulation']; rolling_window_segments=['call_4d7015686b53_seg_001', 'call_4d7015686b53_seg_002', 'call_4d7015686b53_seg_003']"
+  },
+  "model_versions": {
+    "classifier": "gemma4:e2b",
+    "stt": "whisper-tiny"
+  }
+}

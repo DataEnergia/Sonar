@@ -1,0 +1,51 @@
+{
+  "call_id": "call_4513575758a0",
+  "language": "pt-BR",
+  "duration_seconds": 19.9309375,
+  "segments": [
+    {
+      "segment_id": "call_4513575758a0_seg_001",
+      "transcript_excerpt": "Senora Maria, a cuia e o sete de seguranca do seu banco. Aparece uma tentativa de compra agora e precisamos confirmar sua identidade com urgencia.",
+      "signals_detected": [
+        "urgency_pressure",
+        "authority_claim",
+        "personal_data_request"
+      ],
+      "risk_level": "suspicious",
+      "confidence": 0.95,
+      "reasoning": "O trecho sugere possível risco por sinais como urgency_pressure, authority_claim, personal_data_request. Confirme por um canal oficial antes de agir.",
+      "suggested_action_for_user": "Não forneça informações pessoais ou confirme dados bancários por telefone. Desligue e entre em contato com o banco diretamente.",
+      "needs_deeper_analysis": false
+    },
+    {
+      "segment_id": "call_4513575758a0_seg_002",
+      "transcript_excerpt": "Mas iria uma ou compre e nada a oje. Enta o preciso que a senora leia o código que chegou por esse MES para bloquear a transacau antes que o dinero se ia da conta.",
+      "signals_detected": [
+        "urgency_pressure"
+      ],
+      "risk_level": "suspicious",
+      "confidence": 0.95,
+      "reasoning": "O trecho sugere possível risco por sinais como urgency_pressure. Confirme por um canal oficial antes de agir.",
+      "suggested_action_for_user": "Não forneça códigos ou informações pessoais. Desligue a chamada imediatamente.",
+      "needs_deeper_analysis": false
+    }
+  ],
+  "final_state": {
+    "call_id": "call_4513575758a0",
+    "overall_risk": "danger",
+    "top_signals": [
+      "urgency_pressure",
+      "authority_claim",
+      "personal_data_request"
+    ],
+    "alert_level": "red",
+    "should_notify_family": false,
+    "should_play_audio_alert": true,
+    "rationale_for_user": "Sinais fortes de possível golpe foram detectados. Pause a conversa e confirme por outro canal.",
+    "rationale_for_audit_log": "risk=danger; signals=['authority_claim', 'personal_data_request', 'urgency_pressure']; rolling_window_segments=['call_4513575758a0_seg_001', 'call_4513575758a0_seg_002']"
+  },
+  "model_versions": {
+    "classifier": "gemma4:e2b",
+    "stt": "whisper-tiny"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "call_id": "call_40afc5ce2db6",
+  "language": "en-US",
+  "duration_seconds": 10.0,
+  "segments": [
+    {
+      "segment_id": "call_40afc5ce2db6_seg_001",
+      "transcript_excerpt": "Hello, this is the clinic confirming your appointment for Thursday at ten in the morning. Thank you. Do I need to bring anything? Just your ID and insurance card. We will not ask for payment informat…",
+      "signals_detected": [],
+      "risk_level": "safe",
+      "confidence": 0.95,
+      "reasoning": "A routine appointment confirmation is being made by a clinic, and the caller explicitly states they will not ask for payment information over the phone. This context suggests a legitimate administrative call.",
+      "suggested_action_for_user": "If you recognize the clinic, you can proceed. If you are unsure, call the clinic directly to verify the appointment.",
+      "needs_deeper_analysis": false
+    }
+  ],
+  "final_state": {
+    "call_id": "call_40afc5ce2db6",
+    "overall_risk": "safe",
+    "top_signals": [],
+    "alert_level": "none",
+    "should_notify_family": false,
+    "should_play_audio_alert": false,
+    "rationale_for_user": "Nenhum sinal forte de golpe foi detectado até agora.",
+    "rationale_for_audit_log": "risk=safe; signals=[]; rolling_window_segments=['call_40afc5ce2db6_seg_001']"
+  },
+  "model_versions": {
+    "classifier": "gemma4:e2b",
+    "stt": "whisper-small"
+  }
+}

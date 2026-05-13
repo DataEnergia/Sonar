@@ -1,0 +1,13 @@
+[project]
+name = "senti-track-d-eval"
+version = "0.1.0"
+description = "Track D evaluation and prompt calibration tooling for Senti."
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

@@ -1,0 +1,37 @@
+{
+  "call_id": "call_dd0d93b86368",
+  "language": "pt-BR",
+  "duration_seconds": 12.0,
+  "segments": [
+    {
+      "segment_id": "call_dd0d93b86368_seg_001",
+      "transcript_excerpt": "Boa tarde, aqui e do banco. Estamos ligando para avisar que houve uma tentativa de compra recusada no seu cartao. O que eu preciso fazer? Por seguranca, nao informe senha nem codigo nesta chamada. Ab…",
+      "signals_detected": [
+        "financial_request",
+        "personal_data_request"
+      ],
+      "risk_level": "suspicious",
+      "confidence": 0.8,
+      "reasoning": "Caller asks for card details and asks to verify with official channels, which is a potential scam.",
+      "suggested_action_for_user": "Pause and verify through an official channel.",
+      "needs_deeper_analysis": true
+    }
+  ],
+  "final_state": {
+    "call_id": "call_dd0d93b86368",
+    "overall_risk": "danger",
+    "top_signals": [
+      "financial_request",
+      "personal_data_request"
+    ],
+    "alert_level": "red",
+    "should_notify_family": true,
+    "should_play_audio_alert": true,
+    "rationale_for_user": "Sinais fortes de possível golpe foram detectados. Pause a conversa e confirme por outro canal.",
+    "rationale_for_audit_log": "risk=danger; signals=['financial_request', 'personal_data_request']; rolling_window_segments=['call_dd0d93b86368_seg_001']"
+  },
+  "model_versions": {
+    "classifier": "gemma3:1b",
+    "stt": "whisper-small"
+  }
+}

@@ -1,0 +1,397 @@
+# Copyright 2026 Carlos Alejandro Urzagasti
+# Licensed under the Apache License, Version 2.0
+
+"""Ollama-backed Gemma classifier for Track A."""
+
+from __future__ import annotations
+
+import json
+import time
+from pathlib import Path
+from typing import Any
+
+import requests
+import structlog
+from pydantic import ValidationError
+
+from shared.schemas.classification import CallSegmentClassification, CallSegmentInput, ScamSignal
+
+LOGGER = structlog.get_logger(__name__)
+REPO_ROOT = Path(__file__).resolve().parents[1]
+SYSTEM_PROMPT_PATH = REPO_ROOT / "shared" / "prompts" / "classifier_v1.txt"
+
+
+class ClassifierError(RuntimeError):
+    """Raised after classifier retries are exhausted."""
+
+
+class ClassifierTimeoutError(ClassifierError):
+    """Raised when Ollama is unreachable or times out."""
+
+
+class GemmaClassifier:
+    """Ollama-backed classifier using Gemma 4 E2B by default."""
+
+    def __init__(
+        self,
+        model_name: str = "gemma4:e2b",
+        ollama_url: str = "http://localhost:11434",
+        timeout_seconds: float = 300.0,
+        max_retries: int = 2,
+        temperature: float = 0.0,
+        prompt_path: Path | None = None,
+        allow_json_fallback: bool = True,
+        num_predict: int = 512,
+    ) -> None:
+        self.model_name = model_name
+        self.ollama_url = ollama_url.rstrip("/")
+        self.timeout_seconds = timeout_seconds
+        self.max_retries = max_retries
+        self.temperature = temperature
+        self.prompt_path = prompt_path or SYSTEM_PROMPT_PATH
+        self.system_prompt = self.prompt_path.read_text(encoding="utf-8")
+        self.allow_json_fallback = allow_json_fallback
+        self.num_predict = num_predict
+
+    def classify_segment(self, segment_input: CallSegmentInput) -> CallSegmentClassification:
+        """Classify one segment via Ollama function calling and validate output."""
+
+        feedback: str | None = None
+        use_tools = True
+        last_error: Exception | None = None
+        for attempt in range(1, self.max_retries + 2):
+            started_at = time.perf_counter()
+            try:
+                endpoint = "chat" if use_tools else "generate"
+                payload = (
+                    self._build_payload(segment_input, feedback, use_tools=True)
+                    if use_tools
+                    else self._build_generate_payload(segment_input, feedback)
+                )
+                response = requests.post(
+                    f"{self.ollama_url}/api/{endpoint}",
+                    json=payload,
+                    timeout=self.timeout_seconds,
+                )
+                if response.status_code == 400 and use_tools and self.allow_json_fallback:
+                    use_tools = False
+                    feedback = "Tool calling failed. Return only a raw JSON object matching the schema."
+                    raise ValueError("Ollama rejected tool calling; retrying with JSON fallback")
+                response.raise_for_status()
+                classification = self._parse_response(response.json(), expect_tool_call=use_tools)
+                if classification.segment_id != segment_input.segment_id:
+                    raise ValueError(
+                        f"segment_id mismatch: expected {segment_input.segment_id}, got {classification.segment_id}"
+                    )
+                classification = _suppress_unsupported_signals(classification, segment_input)
+                classification = _enforce_language_fields(classification, segment_input)
+                LOGGER.info(
+                    "classifier_segment_ok",
+                    segment_id=segment_input.segment_id,
+                    risk_level=classification.risk_level.value,
+                    elapsed_seconds=round(time.perf_counter() - started_at, 3),
+                    attempt=attempt,
+                )
+                return classification
+            except requests.Timeout as exc:
+                last_error = exc
+                feedback = "The previous Ollama request timed out. Return only the function call."
+            except requests.RequestException as exc:
+                raise ClassifierTimeoutError(f"Ollama request failed: {exc}") from exc
+            except (ValidationError, ValueError, KeyError, TypeError, json.JSONDecodeError) as exc:
+                last_error = exc
+                if use_tools and self.allow_json_fallback and "did not include tool_calls" in str(exc):
+                    use_tools = False
+                    feedback = "Tool calling was not emitted. Return only a raw JSON object matching the schema."
+                else:
+                    feedback = f"Previous output was invalid: {exc}. Return a valid classify_call_segment tool call."
+
+            LOGGER.warning(
+                "classifier_retry",
+                segment_id=segment_input.segment_id,
+                attempt=attempt,
+                error=str(last_error),
+            )
+
+        raise ClassifierError(f"Classifier failed after retries: {last_error}")
+
+    def _build_payload(
+        self,
+        segment_input: CallSegmentInput,
+        feedback: str | None,
+        use_tools: bool = True,
+    ) -> dict[str, Any]:
+        user_content = segment_input.model_dump_json()
+        if feedback:
+            user_content = f"{user_content}\n\nValidation feedback: {feedback}"
+        payload: dict[str, Any] = {
+            "model": self.model_name,
+            "messages": [
+                {"role": "system", "content": self._system_prompt(use_tools)},
+                {"role": "user", "content": user_content},
+            ],
+            "options": {"temperature": self.temperature, "num_predict": self.num_predict},
+            "stream": False,
+        }
+        if use_tools:
+            payload["tools"] = [
+                {
+                    "type": "function",
+                    "function": {
+                        "name": "classify_call_segment",
+                        "description": "Classify a phone call segment for scam signals.",
+                        "parameters": CallSegmentClassification.model_json_schema(),
+                    },
+                }
+            ]
+        else:
+            payload["format"] = "json"
+        return payload
+
+    def _build_generate_payload(self, segment_input: CallSegmentInput, feedback: str | None) -> dict[str, Any]:
+        prompt = (
+            f"{_json_fallback_prompt()}\n\n"
+            f"Input segment JSON:\n{segment_input.model_dump_json()}"
+        )
+        if feedback:
+            prompt = f"{prompt}\n\nValidation feedback: {feedback}"
+        return {
+            "model": self.model_name,
+            "prompt": prompt,
+            "format": "json",
+            "stream": False,
+            "options": {"temperature": self.temperature, "num_predict": self.num_predict},
+        }
+
+    def _parse_response(self, data: dict[str, Any], expect_tool_call: bool = True) -> CallSegmentClassification:
+        if not expect_tool_call and "response" in data:
+            arguments = data.get("response", "")
+            if isinstance(arguments, str):
+                arguments = json.loads(arguments)
+            arguments = _normalize_arguments(arguments)
+            return CallSegmentClassification.model_validate(arguments)
+
+        message = data.get("message", {})
+        tool_calls = message.get("tool_calls") or []
+        if expect_tool_call and not tool_calls:
+            raise ValueError(f"Ollama response did not include tool_calls: {message.get('content', '')}")
+        arguments = tool_calls[0]["function"]["arguments"] if tool_calls else message.get("content", "")
+        if isinstance(arguments, str):
+            arguments = json.loads(arguments)
+        arguments = _normalize_arguments(arguments)
+        return CallSegmentClassification.model_validate(arguments)
+
+    def _system_prompt(self, use_tools: bool) -> str:
+        if use_tools:
+            return self.system_prompt
+        return _json_fallback_prompt()
+
+
+def _json_fallback_prompt() -> str:
+    return """You are Senti, a local scam-call classifier.
+
+Return only one valid JSON object. Do not use markdown. Do not call tools.
+
+Required keys:
+- segment_id: exactly the input segment_id
+- transcript_excerpt: max 200 chars
+- signals_detected: array of strings only
+- risk_level: safe, suspicious, or danger
+- confidence: number between 0 and 1
+- reasoning: max 300 chars; pt-BR if language=pt-BR, English if language=en-US
+- suggested_action_for_user: max 150 chars; same language as input
+- needs_deeper_analysis: boolean
+
+Allowed signals:
+urgency_pressure, authority_claim, isolation_request, financial_request, personal_data_request, emotional_manipulation, family_emergency_claim, unusual_payment_method, remote_access_request, secret_keeping_request.
+
+Risk rules:
+danger = any critical signal or two high signals.
+suspicious = one high signal or two medium signals.
+safe = no clear signals.
+
+Critical: financial_request, personal_data_request, family_emergency_claim, unusual_payment_method, remote_access_request.
+High: authority_claim, isolation_request, secret_keeping_request.
+Medium: urgency_pressure, emotional_manipulation.
+
+Be conservative and never claim certainty.
+"""
+
+
+def _normalize_arguments(arguments: Any) -> Any:
+    """Normalize minor Ollama tool-call shape drift before Pydantic validation."""
+
+    if not isinstance(arguments, dict):
+        return arguments
+    signals = arguments.get("signals_detected")
+    if "transcript_excerpt" not in arguments and isinstance(arguments.get("transcript"), str):
+        arguments["transcript_excerpt"] = arguments["transcript"]
+    if isinstance(signals, list):
+        arguments["signals_detected"] = [_normalize_signal(signal) for signal in signals]
+    _truncate_string_field(arguments, "transcript_excerpt", 200)
+    _truncate_string_field(arguments, "reasoning", 300)
+    _truncate_string_field(arguments, "suggested_action_for_user", 150)
+    return arguments
+
+
+def _normalize_signal(signal: Any) -> Any:
+    if not isinstance(signal, dict):
+        return signal
+    for key in ("name", "type", "value"):
+        if key in signal:
+            return signal[key]
+    return signal
+
+
+def _truncate_string_field(arguments: dict[str, Any], field_name: str, max_length: int) -> None:
+    value = arguments.get(field_name)
+    if isinstance(value, str) and len(value) > max_length:
+        arguments[field_name] = value[: max_length - 1].rstrip() + "…"
+
+
+def _enforce_language_fields(
+    classification: CallSegmentClassification,
+    segment_input: CallSegmentInput,
+) -> CallSegmentClassification:
+    """Repair obvious language drift in bounded user-facing fields."""
+
+    if segment_input.language.value == "pt-BR" and _looks_english(classification.reasoning):
+        updates = {"reasoning": _portuguese_reasoning(classification.signals_detected)}
+        if _looks_english(classification.suggested_action_for_user):
+            updates["suggested_action_for_user"] = _portuguese_action(classification.signals_detected)
+        return classification.model_copy(update=updates)
+    if segment_input.language.value == "pt-BR" and _looks_english(classification.suggested_action_for_user):
+        return classification.model_copy(update={"suggested_action_for_user": _portuguese_action(classification.signals_detected)})
+    if segment_input.language.value == "en-US" and _looks_portuguese(classification.reasoning):
+        updates = {"reasoning": _english_reasoning(classification.signals_detected)}
+        if _looks_portuguese(classification.suggested_action_for_user):
+            updates["suggested_action_for_user"] = _english_action(classification.signals_detected)
+        return classification.model_copy(update=updates)
+    if segment_input.language.value == "en-US" and _looks_portuguese(classification.suggested_action_for_user):
+        return classification.model_copy(update={"suggested_action_for_user": _english_action(classification.signals_detected)})
+    return classification
+
+
+def _suppress_unsupported_signals(
+    classification: CallSegmentClassification,
+    segment_input: CallSegmentInput,
+) -> CallSegmentClassification:
+    """Remove high-cost critical signals when transcript lacks minimum lexical support."""
+
+    transcript = f"{segment_input.transcript} {classification.transcript_excerpt}".lower()
+    signals = list(classification.signals_detected)
+    if not any(_signal_value(signal) == "financial_request" for signal in signals) and _has_financial_request_pattern(transcript):
+        signals.append(ScamSignal.FINANCIAL_REQUEST)
+    if any(_signal_value(signal) == "financial_request" for signal in signals) and not _has_financial_terms(transcript):
+        signals = [signal for signal in signals if _signal_value(signal) != "financial_request"]
+    if signals == list(classification.signals_detected):
+        return classification
+    return classification.model_copy(update={"signals_detected": signals})
+
+
+def _has_financial_terms(text: str) -> bool:
+    terms = [
+        "pix",
+        "mpix",
+        "dinheiro",
+        "reais",
+        "real",
+        "pagar",
+        "pagamento",
+        "transferencia",
+        "transferência",
+        "deposito",
+        "depósito",
+        "cartao",
+        "cartão",
+        "gift card",
+        "gift cards",
+        "wire",
+        "payment",
+        "pay",
+        "money",
+        "card",
+        "crypto",
+    ]
+    return any(term in text for term in terms)
+
+
+def _has_financial_request_pattern(text: str) -> bool:
+    request_markers = [
+        "faca",
+        "faça",
+        "faz",
+        "fazer",
+        "envie",
+        "manda",
+        "mande",
+        "pague",
+        "pagar",
+        "transfira",
+        "read the",
+        "send",
+        "buy",
+    ]
+    return _has_financial_terms(text) and any(marker in text for marker in request_markers)
+
+
+def _signal_value(signal: Any) -> str:
+    return signal.value if hasattr(signal, "value") else str(signal)
+
+
+def _looks_english(text: str) -> bool:
+    lowered = text.lower()
+    markers = [
+        "caller",
+        "call",
+        "bank",
+        "request",
+        "urgency",
+        "suggests",
+        "may indicate",
+        "risk",
+        "transcript",
+        "scam",
+        "signals",
+        "conversation",
+        "cautious",
+        "do not",
+        "provide",
+        "verify",
+        "financial information",
+        "immediate",
+        "demands",
+    ]
+    return sum(1 for marker in markers if marker in lowered) >= 2
+
+
+def _looks_portuguese(text: str) -> bool:
+    lowered = text.lower()
+    markers = ["chamada", "banco", "pode", "sugere", "possível", "risco", "dados"]
+    return sum(1 for marker in markers if marker in lowered) >= 2
+
+
+def _portuguese_reasoning(signals: list[Any]) -> str:
+    if not signals:
+        return "O trecho não mostra sinais claros de golpe. Ainda assim, confirme informações sensíveis por canais oficiais."
+    signal_text = ", ".join(_signal_value(signal) for signal in signals[:4])
+    return f"O trecho sugere possível risco por sinais como {signal_text}. Confirme por um canal oficial antes de agir."
+
+
+def _english_reasoning(signals: list[Any]) -> str:
+    if not signals:
+        return "The segment shows no clear scam signals. Still verify sensitive requests through official channels."
+    signal_text = ", ".join(_signal_value(signal) for signal in signals[:4])
+    return f"The segment may indicate risk due to signals such as {signal_text}. Verify through an official channel first."
+
+
+def _portuguese_action(signals: list[Any]) -> str:
+    if not signals:
+        return "Continue com cautela e confirme pedidos sensíveis por canais oficiais."
+    return "Pause a conversa e confirme por um canal oficial antes de agir."
+
+
+def _english_action(signals: list[Any]) -> str:
+    if not signals:
+        return "Continue carefully and verify sensitive requests through official channels."
+    return "Pause the call and verify through an official channel before acting."

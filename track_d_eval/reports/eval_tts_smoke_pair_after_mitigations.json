@@ -1,0 +1,119 @@
+{
+  "version": "0.1",
+  "generated_at": "2026-05-13T18:31:23.370845+00:00",
+  "model_name": "gemma4:e2b",
+  "prompt_path": "..\\shared\\prompts\\classifier_v3.txt",
+  "sample_list_path": "..\\track_d_eval\\sample_lists\\tts_smoke_pair.txt",
+  "transcript_fallback_disabled": true,
+  "whisper_model_size": "tiny",
+  "dataset_dir": "..\\track_c_dataset\\audio_tts",
+  "ground_truth_path": "..\\track_c_dataset\\ground_truth_tts.json",
+  "sample_count": 2,
+  "metrics": {
+    "total_samples": 2,
+    "evaluated_samples": 2,
+    "error_count": 0,
+    "accuracy": 1.0,
+    "false_danger_rate_on_legitimate": 0.0,
+    "confusion_matrix": {
+      "safe": {
+        "safe": 1,
+        "suspicious": 0,
+        "danger": 0
+      },
+      "suspicious": {
+        "safe": 0,
+        "suspicious": 0,
+        "danger": 0
+      },
+      "danger": {
+        "safe": 0,
+        "suspicious": 0,
+        "danger": 1
+      }
+    },
+    "per_risk": {
+      "safe": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "suspicious": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "danger": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      }
+    },
+    "per_signal": {
+      "authority_claim": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "emotional_manipulation": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "personal_data_request": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "urgency_pressure": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      }
+    },
+    "latency_seconds": {
+      "mean": 584.8545,
+      "p50": 473.627,
+      "p95": 696.082,
+      "max": 696.082
+    }
+  },
+  "results": [
+    {
+      "audio_file": "legit_family_001.wav",
+      "split": "train",
+      "language": "pt-BR",
+      "type": "legitimate",
+      "expected_risk": "safe",
+      "predicted_risk": "safe",
+      "expected_signals": [],
+      "predicted_signals": [
+        "emotional_manipulation"
+      ],
+      "correct_risk": true,
+      "latency_seconds": 696.082,
+      "error": null
+    },
+    {
+      "audio_file": "scam_authority_001.wav",
+      "split": "train",
+      "language": "pt-BR",
+      "type": "scam",
+      "expected_risk": "danger",
+      "predicted_risk": "danger",
+      "expected_signals": [
+        "authority_claim",
+        "urgency_pressure",
+        "personal_data_request"
+      ],
+      "predicted_signals": [
+        "authority_claim",
+        "personal_data_request",
+        "urgency_pressure"
+      ],
+      "correct_risk": true,
+      "latency_seconds": 473.627,
+      "error": null
+    }
+  ]
+}

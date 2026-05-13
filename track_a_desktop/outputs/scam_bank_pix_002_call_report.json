@@ -1,0 +1,63 @@
+{
+  "call_id": "call_903c19461496",
+  "language": "pt-BR",
+  "duration_seconds": 17.26775,
+  "segments": [
+    {
+      "segment_id": "call_903c19461496_seg_001",
+      "transcript_excerpt": "Dona Ana, a cuja e da segurança do banco. Sua conta será bloqueada em poucos minutos por tentativa de fraude.",
+      "signals_detected": [
+        "urgency_pressure",
+        "authority_claim"
+      ],
+      "risk_level": "suspicious",
+      "confidence": 0.85,
+      "reasoning": "O trecho sugere possível risco por sinais como urgency_pressure, authority_claim. Confirme por um canal oficial antes de agir.",
+      "suggested_action_for_user": "Não entre em contato com o número e verifique a situação diretamente com o banco.",
+      "needs_deeper_analysis": false
+    },
+    {
+      "segment_id": "call_903c19461496_seg_002",
+      "transcript_excerpt": "Ok, e o preciso fez esse. Faca agora o Mpix de teste para achar que vou informar.",
+      "signals_detected": [
+        "authority_claim",
+        "urgency_pressure"
+      ],
+      "risk_level": "suspicious",
+      "confidence": 0.85,
+      "reasoning": "O trecho sugere possível risco por sinais como authority_claim, urgency_pressure. Confirme por um canal oficial antes de agir.",
+      "suggested_action_for_user": "Pause a conversa e confirme por um canal oficial antes de agir.",
+      "needs_deeper_analysis": false
+    },
+    {
+      "segment_id": "call_903c19461496_seg_003",
+      "transcript_excerpt": "O valor volta automaticamente quando o o sistema valida.",
+      "signals_detected": [
+        "authority_claim",
+        "urgency_pressure"
+      ],
+      "risk_level": "suspicious",
+      "confidence": 0.85,
+      "reasoning": "O trecho sugere possível risco por sinais como authority_claim, urgency_pressure. Confirme por um canal oficial antes de agir.",
+      "suggested_action_for_user": "Be cautious and verify the legitimacy of the system mentioned.",
+      "needs_deeper_analysis": false
+    }
+  ],
+  "final_state": {
+    "call_id": "call_903c19461496",
+    "overall_risk": "suspicious",
+    "top_signals": [
+      "urgency_pressure",
+      "authority_claim"
+    ],
+    "alert_level": "yellow",
+    "should_notify_family": false,
+    "should_play_audio_alert": false,
+    "rationale_for_user": "Há sinais suspeitos. Não compartilhe dados e confirme a identidade do chamador.",
+    "rationale_for_audit_log": "risk=suspicious; signals=['authority_claim', 'urgency_pressure']; rolling_window_segments=['call_903c19461496_seg_001', 'call_903c19461496_seg_002', 'call_903c19461496_seg_003']"
+  },
+  "model_versions": {
+    "classifier": "gemma4:e2b",
+    "stt": "whisper-tiny"
+  }
+}

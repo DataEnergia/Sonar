@@ -1,0 +1,20 @@
+{
+  "ok": true,
+  "stage": "complete",
+  "audio_file": "..\\track_c_dataset\\audio_tts\\scam_bank_pix_002.wav",
+  "language": "pt-BR",
+  "model_name": "gemma4:e2b",
+  "whisper_model": "tiny",
+  "elapsed_seconds": 700.722,
+  "preflight_report": "outputs\\demo\\scam_bank_pix_002\\scam_bank_pix_002_preflight.json",
+  "call_report": "outputs\\demo\\scam_bank_pix_002\\scam_bank_pix_002_call_report.json",
+  "markdown_report": "outputs\\demo\\scam_bank_pix_002\\scam_bank_pix_002_call_report.md",
+  "final_risk": "danger",
+  "alert_level": "red",
+  "top_signals": [
+    "urgency_pressure",
+    "authority_claim",
+    "financial_request"
+  ],
+  "should_play_audio_alert": true
+}

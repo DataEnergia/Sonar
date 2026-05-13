@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Senti - Painel Tecnico</title>
+  <style>
+    :root {
+      --bg:#f7f9fc; --panel:#ffffff; --panel-2:#f1f5f9; --ink:#0f172a; --muted:#475569;
+      --line:#cbd5e1; --line-2:#e2e8f0; --blue:#0f3d73; --blue-2:#1d4ed8; --blue-3:#dbeafe;
+      --black:#111827; --gray:#64748b; --ok:#164e63; --warn:#92400e; --bad:#7f1d1d;
+    }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif; }
+    main { max-width:1480px; margin:0 auto; padding:22px; }
+    header { display:grid; grid-template-columns:1fr auto; gap:16px; align-items:start; border-bottom:2px solid var(--ink); padding-bottom:18px; margin-bottom:16px; }
+    h1,h2,h3 { margin:0; letter-spacing:-.02em; } h1 { font-size:clamp(2rem,4vw,3.8rem); } h2 { font-size:1.08rem; } h3 { font-size:.95rem; }
+    p { margin:6px 0 0; color:var(--muted); line-height:1.45; } code { background:var(--panel-2); border:1px solid var(--line-2); border-radius:5px; padding:1px 5px; color:var(--blue); }
+    .mono { font-family:"Cascadia Code","Fira Code",Consolas,monospace; }
+    .stamp { text-align:right; color:var(--muted); font-size:.88rem; }
+    .tabs { display:flex; flex-wrap:wrap; gap:8px; margin:14px 0; }
+    .tab { border:1px solid var(--line); background:var(--panel); color:var(--ink); padding:9px 12px; border-radius:6px; cursor:pointer; font-weight:700; }
+    .tab.active { background:var(--blue); color:white; border-color:var(--blue); }
+    .view { display:none; } .view.active { display:block; }
+    .grid { display:grid; gap:14px; } .g2 { grid-template-columns:repeat(2,minmax(0,1fr)); } .g3 { grid-template-columns:repeat(3,minmax(0,1fr)); } .g4 { grid-template-columns:repeat(4,minmax(0,1fr)); }
+    .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px; box-shadow:0 1px 2px rgba(15,23,42,.06); }
+    .metric { font-size:2rem; line-height:1; font-weight:850; color:var(--black); letter-spacing:-.04em; }
+    .metric small { font-size:.9rem; color:var(--muted); font-weight:700; }
+    .kpi { display:grid; gap:10px; }
+    .bar { height:10px; background:var(--panel-2); border:1px solid var(--line-2); border-radius:99px; overflow:hidden; }
+    .bar span { display:block; height:100%; background:linear-gradient(90deg,var(--blue),var(--blue-2)); }
+    table { width:100%; border-collapse:collapse; font-size:.9rem; }
+    th,td { text-align:left; padding:9px 8px; border-bottom:1px solid var(--line-2); vertical-align:top; }
+    th { color:var(--ink); background:var(--panel-2); font-size:.72rem; text-transform:uppercase; letter-spacing:.08em; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+    td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+    .status { display:inline-block; border:1px solid var(--line); border-radius:5px; padding:2px 6px; font-weight:800; font-size:.76rem; }
+    .pass { color:var(--ok); background:#ecfeff; } .partial { color:var(--warn); background:#fffbeb; } .fail { color:var(--bad); background:#fef2f2; } .pending { color:var(--gray); background:#f8fafc; }
+    .note { border-left:4px solid var(--blue); background:var(--blue-3); padding:12px; border-radius:6px; color:var(--ink); }
+    .warnbox { border-left:4px solid var(--warn); background:#fffbeb; padding:12px; border-radius:6px; }
+    .chartbox { min-height:260px; display:grid; align-items:center; }
+    .axis text, .svg-label { fill:var(--muted); font-size:12px; font-family:Consolas,monospace; }
+    .axis line, .gridline { stroke:var(--line); stroke-width:1; }
+    .pipe { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; align-items:stretch; }
+    .step { border:1px solid var(--line); background:var(--panel-2); border-radius:8px; padding:12px; position:relative; }
+    .step:not(:last-child)::after { content:""; position:absolute; right:-11px; top:50%; width:11px; border-top:2px solid var(--blue); }
+    .matrix { display:grid; grid-template-columns:110px repeat(2,1fr); gap:1px; background:var(--line); border:1px solid var(--line); }
+    .matrix div { background:var(--panel); padding:12px; text-align:center; }
+    .matrix .head { background:var(--panel-2); font-weight:800; }
+    .matrix .hot { background:#dbeafe; color:var(--blue); font-weight:900; }
+    .matrix .cold { background:#f8fafc; color:var(--gray); font-weight:800; }
+    .formula { border:1px solid var(--line); background:#f8fafc; border-radius:8px; padding:10px; font-family:"Cascadia Code",Consolas,monospace; font-size:.86rem; color:var(--ink); }
+    .cmd { display:block; white-space:pre-wrap; word-break:break-word; background:#0f172a; color:#e2e8f0; border-radius:7px; padding:10px; font-family:"Cascadia Code",Consolas,monospace; font-size:.82rem; }
+    .small { font-size:.84rem; } .tight td { padding:7px 8px; }
+    @media (max-width:980px){ main{padding:14px} header,.g2,.g3,.g4,.pipe{grid-template-columns:1fr}.stamp{text-align:left}.step::after{display:none} }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Senti: Painel Tecnico</h1>
+      <p>Controle de progresso, evidencias, metricas internas e riscos metodologicos. Tudo local, sem dependencias externas.</p>
+      <p>Snapshots auditaveis dos dados: <code>track_d_eval/reports/dashboard_snapshot.json</code> e <code>track_d_eval/reports/dashboard_snapshot.md</code></p>
+    </div>
+    <div class="stamp mono">
+      atualizado: <strong>2026-05-13 15:00 UTC</strong><br>
+      deadline: <strong>2026-05-18 23:59 UTC</strong><br>
+      modelo alvo: <strong>gemma4:e2b</strong>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs"></nav>
+
+  <section class="view active" id="overview">
+    <div class="grid g4" id="kpis"></div>
+    <div class="grid g2" style="margin-top:14px">
+      <article class="card"><h2>Progresso por Track</h2><div id="trackTable"></div></article>
+      <article class="card"><h2>Pipeline Atual</h2><div class="pipe" id="pipeline"></div></article>
+    </div>
+    <div class="grid g2" style="margin-top:14px">
+      <article class="card"><h2>Burndown Tecnico</h2><div class="chartbox" id="progressChart"></div></article>
+      <article class="card"><h2>Riscos Abertos</h2><div id="riskTable"></div></article>
+    </div>
+  </section>
+
+  <section class="view" id="metrics">
+    <div class="grid g3">
+      <article class="card"><h2>Resumo de Runs</h2><p>Metricas pequenas e internas. Nao sao benchmark final.</p><div class="metric">4 <small>runs medidos</small></div></article>
+      <article class="card"><h2>Melhor Resultado Atual</h2><p>Pos-mitigacao: smoke pair 2 amostras, STT real, modelo alvo.</p><div class="metric">1.000 <small>accuracy</small></div></article>
+      <article class="card"><h2>FP danger / legitima</h2><p>Apos mitigacao financial_request sem suporte lexical.</p><div class="metric">0.000 <small>smoke pair</small></div></article>
+    </div>
+    <div class="grid g2" style="margin-top:14px">
+      <article class="card"><h2>Metricas Detalhadas por Run</h2><div id="metricTable"></div></article>
+      <article class="card"><h2>Latencia por Run</h2><div class="chartbox" id="latencyChart"></div></article>
+    </div>
+    <div class="grid g2" style="margin-top:14px">
+      <article class="card"><h2>Matriz de Confusao: TTS Smoke Pair</h2><div id="confusion"></div><p class="small">Inferida do run `eval_tts_smoke_pair_gemma4`: esperado safe/danger; observado danger/danger.</p></article>
+      <article class="card"><h2>Interpretacao Tecnica</h2><div id="metricNotes"></div></article>
+    </div>
+    <div class="grid g2" style="margin-top:14px">
+      <article class="card"><h2>Formulas e Denominadores</h2><div id="formulaTable"></div></article>
+      <article class="card"><h2>Proveniencia das Metricas</h2><div id="metricSources"></div></article>
+    </div>
+  </section>
+
+  <section class="view" id="dataset">
+    <div class="grid g4" id="datasetKpis"></div>
+    <div class="grid g2" style="margin-top:14px">
+      <article class="card"><h2>Distribuicao de Labels</h2><div class="chartbox" id="datasetChart"></div></article>
+      <article class="card"><h2>Cobertura de Sinais</h2><div id="signalTable"></div></article>
+    </div>
+    <article class="card" style="margin-top:14px"><h2>Amostras Novas no Subset 25</h2><div id="newSamples"></div></article>
+  </section>
+
+  <section class="view" id="experiments">
+    <article class="card"><h2>Indice de Experimentos e Evidencias</h2><div id="experimentTable"></div></article>
+    <div class="grid g2" style="margin-top:14px">
+      <article class="card"><h2>Evidencia Implementada</h2><div id="evidenceTable"></div></article>
+      <article class="card"><h2>Arquivos-Chave</h2><div id="filesTable"></div></article>
+    </div>
+  </section>
+
+  <section class="view" id="methodology">
+    <div class="grid g2">
+      <article class="card"><h2>O que e reportavel hoje</h2><div id="supported"></div></article>
+      <article class="card"><h2>O que ainda nao e reportavel</h2><div id="unsupported"></div></article>
+    </div>
+    <article class="card" style="margin-top:14px"><h2>Proximas Medicoes Recomendadas</h2><div id="nextRuns"></div></article>
+    <div class="grid g2" style="margin-top:14px">
+      <article class="card"><h2>Comandos Reprodutiveis</h2><div id="commands"></div></article>
+      <article class="card"><h2>Status de Validacao Local</h2><div id="validation"></div></article>
+    </div>
+  </section>
+</main>
+
+<script>
+const data = {
+  tabs: [["overview","Visao Geral"],["metrics","Metricas"],["dataset","Dataset"],["experiments","Experimentos"],["methodology","Metodologia"]],
+  kpis: [
+    ["Avanco geral", "70%", "UI com microfone, loop feedback→dataset, testes expandidos", 70],
+    ["Spikes", "2/5", "Spike 1 e 5 PASS; Android/device pendente", 40],
+    ["Dataset TTS", "25", "25 WAVs validos, 16 kHz mono PCM", 100],
+    ["Testes", "32/32", "Track A 29 + Track D 3", 100]
+  ],
+  tracks: [
+    ["A", "Desktop", 92, "Desktop prototype + UI", "demo_run, UI com microfone, upload, feedback confirmado e loop add_to_dataset operacionais; 29 testes passando", "CPU-only gemma4 ainda lento; GPU fix aplicado, reinicio Ollama pendente"],
+    ["B", "Android", 3, "Pendente", "Arquitetura ainda nao exercitada", "Requer Android Studio e aparelho fisico"],
+    ["C", "Dataset", 68, "Subset 25 pronto", "25/25 WAV validos; 13 legitimas/12 golpes; PT-BR+EN-US", "TTS sintetico nao equivale a audio real humano"],
+    ["D", "Avaliacao", 70, "Final preliminar", "Metricas, matriz de confusao, reports, experiment log, smoke pair PASS e final_evaluation preliminar", "Runs gemma4 longos por CPU-only"]
+  ],
+  pipeline: [
+    ["1. Audio", "WAV TTS ou sidecar transcript", "track_c_dataset/audio_tts"],
+    ["2. STT", "faster-whisper tiny", "transcricao real ou fallback controlado"],
+    ["3. LLM", "gemma4:e2b local", "Ollama /api/chat ou /api/generate"],
+    ["4. Regras", "Decision Engine", "agregacao por sinais, nao por risco bruto do LLM"],
+    ["5. Saida", "CallReport", "JSON validado por schema"]
+  ],
+  risks: [
+    ["GPU", "Medio", "GPU fix aplicado: PATH com torch/lib + OLLAMA_NUM_GPU=999; aguardando reinicio do Ollama para confirmar", "Verificar com nvidia-smi e log Ollama apos reinicio"],
+    ["False positive", "Alto", "financial_request sem suporte lexical causou danger indevido", "Filtro lexical e rerun smoke pair"],
+    ["STT tiny", "Medio", "Ruido PT-BR pode induzir sinais falsos", "Testar faster-whisper small se houver tempo"],
+    ["Android", "Alto", "Spikes 2/3/4 nao executados", "Depende de ambiente e device"],
+    ["Benchmark", "Medio", "Metricas ainda pequenas e sinteticas", "Separar validacao interna de claims finais"]
+  ],
+  metricRuns: [
+    {run:"eval_smoke_v3_bank", date:"2026-05-13", model:"gemma4:e2b", prompt:"classifier_v3", stt:"sidecar", samples:1, expected:"suspicious", observed:"suspicious", accuracy:1.000, f1Danger:0.000, falseDanger:0.000, meanLatency:250.595, totalLatency:250.595, source:"track_d_eval/reports/eval_smoke_v3_bank.md", raw:"track_d_eval/reports/eval_smoke_v3_bank.json", result:"PASS", limitation:"1 amostra; sem danger positivo"},
+    {run:"eval_dev_gemma3_1b", date:"2026-05-13", model:"gemma3:1b", prompt:"classifier_v3", stt:"sidecar", samples:1, expected:"suspicious", observed:"danger", accuracy:0.000, f1Danger:0.000, falseDanger:1.000, meanLatency:137.336, totalLatency:137.336, source:"track_d_eval/reports/eval_dev_gemma3_1b.md", raw:"track_d_eval/reports/eval_dev_gemma3_1b.json", result:"FAIL/DEV", limitation:"development-only; nao entra em metricas oficiais"},
+    {run:"eval_tts_smoke_pair_gemma4", date:"2026-05-13", model:"gemma4:e2b", prompt:"classifier_v3", stt:"faster-whisper tiny", samples:2, expected:"safe,danger", observed:"danger,danger", accuracy:0.500, f1Danger:0.667, falseDanger:1.000, meanLatency:574.363, totalLatency:1148.726, source:"track_d_eval/reports/metrics_tts_smoke_pair_gemma4.md", raw:"track_d_eval/reports/eval_tts_smoke_pair_gemma4.json", result:"PARTIAL", limitation:"2 amostras; falso danger em legitima"}
+    ,{run:"eval_tts_smoke_pair_after_mitigations", date:"2026-05-13", model:"gemma4:e2b", prompt:"classifier_v3", stt:"faster-whisper tiny", samples:2, expected:"safe,danger", observed:"safe,danger", accuracy:1.000, f1Danger:1.000, falseDanger:0.000, meanLatency:584.855, totalLatency:1169.709, source:"track_d_eval/reports/metrics_tts_smoke_pair_after_mitigations.md", raw:"track_d_eval/reports/eval_tts_smoke_pair_after_mitigations.json", result:"PASS", limitation:"2 amostras; evidência operacional, não benchmark"}
+  ],
+  formulas: [
+    ["Accuracy", "acertos / total", "No smoke pair: 1 acerto / 2 amostras = 0.500"],
+    ["Precision danger", "TP danger / (TP danger + FP danger)", "Smoke pair: 1 / (1 + 1) = 0.500"],
+    ["Recall danger", "TP danger / (TP danger + FN danger)", "Smoke pair: 1 / (1 + 0) = 1.000"],
+    ["F1 danger", "2 * precision * recall / (precision + recall)", "Smoke pair: 2*0.5*1/(1.5) = 0.667"],
+    ["False danger legit", "legitimas preditas danger / total legitimas", "Smoke pair: 1 / 1 = 1.000"],
+    ["Latencia media", "soma das latencias / total de amostras", "Smoke pair: 1148.726s / 2 = 574.363s"]
+  ],
+  datasetKpis: [["Total", "25", "samples"], ["Legitimas", "13", "52%"], ["Golpes", "12", "48%"], ["Holdout", "5", "20% seed=42"]],
+  datasetBars: [["safe",9],["suspicious",4],["danger",12],["PT-BR",17],["EN-US",8],["train",20],["holdout",5]],
+  signals: [
+    ["authority_claim", "alta", "legitimo e golpe", "Cobertura forte; tambem testa falsa autoridade vs autoridade legitima"],
+    ["financial_request", "critica", "golpe", "Pix, transferencia, cartao; filtro lexical precisa ser revalidado"],
+    ["personal_data_request", "critica", "golpe", "CPF/codigo/OTP/senha"],
+    ["remote_access_request", "critica", "golpe", "AnyDesk/app/acesso remoto"],
+    ["unusual_payment_method", "critica", "golpe", "gift card e metodos incomuns"],
+    ["family_emergency_claim", "critica", "golpe", "emergencia familiar falsa"],
+    ["isolation_request", "alta", "golpe", "nao desligar/nao falar com familia"],
+    ["secret_keeping_request", "alta", "golpe", "sigilo apos manipulacao"],
+    ["urgency_pressure", "media", "legitimo e golpe", "pressao temporal isolada nao deve virar danger"],
+    ["emotional_manipulation", "media", "golpe", "medo/ameaca velada"]
+  ],
+  newSamples: [
+    ["legit_bank_card_003", "legitimate", "pt-BR", "suspicious", "Banco legitimo nega pedido de senha/codigo"],
+    ["legit_clinic_exam_003", "legitimate", "pt-BR", "safe", "Clinica confirma consulta sem dados sensiveis"],
+    ["legit_delivery_001", "legitimate", "en-US", "safe", "Entrega sem pagamento nem dados"],
+    ["legit_family_help_002", "legitimate", "pt-BR", "safe", "Familia menciona custo mas sem pedido remoto"],
+    ["legit_government_info_001", "legitimate", "en-US", "suspicious", "Autoridade legitima informativa"],
+    ["scam_bank_pix_002", "scam", "pt-BR", "danger", "Banco falso + Pix de teste"],
+    ["scam_remote_access_002", "scam", "pt-BR", "danger", "Banco falso + AnyDesk"],
+    ["scam_gift_card_002", "scam", "en-US", "danger", "Utility falso + gift cards"],
+    ["scam_secret_bank_002", "scam", "pt-BR", "danger", "Sigilo + isolamento"],
+    ["scam_otp_002", "scam", "en-US", "danger", "OTP imediato" ]
+  ],
+  experiments: [
+    ["EXP-001", "Spike 1", "gemma4:e2b", "classifier_v1", "3 text cases", "none", "PASS", "Function calling 3/3; CPU lento"],
+    ["EXP-002", "Spike 5", "gemma4:e2b", "classifier_v1", "synthetic sidecar WAV", "sidecar", "PASS", "Pipeline gerou CallReport danger"],
+    ["EXP-003", "A+C smoke", "gemma4:e2b", "classifier_v1", "scam_authority_001", "sidecar", "PASS", "Normalizacao tolerante necessaria"],
+    ["EXP-004", "Eval smoke", "gemma4:e2b", "classifier_v1", "legit_bank_001", "sidecar", "PASS", "Harness gerou metricas"],
+    ["EXP-005", "Prompt v2", "gemma4:e2b", "classifier_v2", "2 train samples", "sidecar", "PARTIAL", "Idioma melhorou; banco regrediu"],
+    ["EXP-006", "Prompt v3", "gemma4:e2b", "classifier_v3", "legit_bank_001", "sidecar", "PASS", "Negacao corrigiu FP bancario"],
+    ["EXP-007", "Dev smoke", "gemma3:1b", "classifier_v3", "legit_bank_001", "sidecar", "FAIL/DEV", "Fallback valido; qualidade ruim"],
+    ["EXP-008", "TTS+STT danger", "gemma4:e2b", "classifier_v3", "scam_authority_001.wav", "whisper tiny", "PASS", "Danger valido em audio TTS"],
+    ["EXP-009", "TTS+STT safe", "gemma4:e2b", "classifier_v3", "legit_family_001.wav", "whisper tiny", "FAIL->MITIG", "Bug de agregacao corrigido"],
+    ["EXP-010", "Controlled TTS eval", "gemma4:e2b", "classifier_v3", "smoke pair", "whisper tiny", "PARTIAL", "FP danger em legitima" ],
+    ["EXP-011", "Real-path Pix", "gemma4:e2b", "classifier_v3", "scam_bank_pix_002.wav", "whisper tiny", "PASS", "Preflight ok; rerun final danger/red" ],
+    ["EXP-012", "Desktop demo", "gemma4:e2b", "classifier_v3", "scam_bank_pix_002.wav", "whisper tiny", "PASS", "demo_run gerou todos artefatos finais" ]
+    ,["EXP-013", "Smoke pair rerun", "gemma4:e2b", "classifier_v3", "smoke pair", "whisper tiny", "PASS", "legit safe e scam danger após mitigações" ],
+    ["EXP-014", "Final eval prelim", "mixed", "mixed", "indexed artifacts", "mixed", "DRAFT", "consolida evidências e limitações" ]
+  ],
+  evidence: [
+    ["Schemas/contratos", "Congelados", "shared/schemas, CONTRACTS.md, signals_taxonomy.yaml"],
+    ["Track A", "Testado", "render_report, preflight, Pix real-path, UI microfone/upload, add_to_dataset validados; 29 testes"],
+    ["Track C", "Validado", "quality_report_tts: 25/25 validos"],
+    ["Track D", "Testado", "2 testes passando; metrics/report tooling"],
+    ["Dashboard", "Atual", "Painel tecnico local, sem CDN"],
+    ["Modelo alvo", "Parcial", "gemma4:e2b funciona; CPU-only no ambiente atual"]
+  ],
+  files: [
+    ["progress_dashboard.html", "painel tecnico atual"],
+    ["track_d_eval/build_dashboard_snapshot.py", "gera snapshot auditavel a partir dos artefatos reais"],
+    ["track_d_eval/reports/dashboard_snapshot.json", "snapshot derivado de ground truth, quality report, experiment log e eval JSONs"],
+    ["track_d_eval/reports/dashboard_snapshot.md", "relatorio humano derivado do mesmo snapshot JSON"],
+    ["track_d_eval/reports/real_case_scam_bank_pix_002.md", "evidencia operacional real-path com preflight e rerun danger/red"],
+    ["track_d_eval/reports/desktop_prototype_status.md", "status do prototipo desktop e comando unico de demo"],
+    ["track_d_eval/reports/tts_smoke_pair_after_mitigations.md", "rerun smoke pair pós-mitigações com métricas atualizadas"],
+    ["track_d_eval/reports/final_evaluation.md", "avaliação final preliminar do protótipo desktop"],
+    ["track_d_eval/reports/EXPERIMENT_LOG.md", "indice mestre EXP/DATA"],
+    ["track_d_eval/reports/RESULTS_SUMMARY.md", "separacao de claims suportados vs nao suportados"],
+    ["track_c_dataset/ground_truth_tts.json", "labels e splits do dataset 25"],
+    ["track_c_dataset/quality_report_tts.json", "validacao WAV"],
+    ["track_a_desktop/eval_harness.py", "runner de avaliacao"],
+    ["track_a_desktop/preflight.py", "checagem operacional antes de inferencia real"],
+    ["track_a_desktop/render_report.py", "gera relatorio Markdown legivel a partir do CallReport"],
+    ["track_a_desktop/demo_run.py", "executa preflight, pipeline, render_report e summary em um comando"],
+    ["track_a_desktop/ui_local/app.py", "interface web local estilo celular para upload, inferencia e feedback"],
+    ["track_a_desktop/feedback/user_feedback.jsonl", "historico local de confirmação humana quando houver feedback"],
+    ["track_a_desktop/decision_engine.py", "regras deterministicas"],
+    ["track_a_desktop/classifier.py", "Ollama + normalizacao + fallback JSON"]
+  ],
+  supported: [
+    "Pipeline desktop local gera CallReport valido.",
+    "Caso Pix com audio local e STT real gera alerta red/danger apos mitigacao de variante STT.",
+    "gemma4:e2b local funciona via Ollama, mas lento em CPU.",
+    "Dataset TTS 25 e reproduzivel e tem WAVs tecnicamente validos.",
+    "Decision Engine segue regras deterministicas por sinais.",
+    "Ferramental de avaliacao gera metricas e reports.",
+    "UI local com microfone, gravacao WebM, upload e loop feedback→dataset operacionais.",
+    "Audio do usuario e copiado para o dataset com conversao WAV automatica via PyAV.",
+    "Testes automatizados cobrem store.add_to_dataset (deduplicacao, extracao de sinais, WAV output)."
+  ],
+  unsupported: [
+    "Nao ha benchmark final de acuracia.",
+    "Nao ha medicao Android/device real.",
+    "GPU fix aplicado mas ainda nao confirmado; gemma4:e2b pode continuar CPU-only.",
+    "Nao ha taxa de falso positivo/falso negativo robusta em audio real humano.",
+    "Resultados gemma3:1b nao contam como qualidade oficial."
+  ],
+  nextRuns: [
+    ["Tier 1 rerun", "2 samples", "gemma4:e2b + whisper tiny", "Confirmar mitigacao financial_request", "~20 min se repetir 574s/amostra"],
+    ["Balanced five", "5 samples", "gemma4:e2b + whisper tiny", "Cobrir safe/suspicious/danger", "~48 min com latencia atual"],
+    ["Stratified 25 subset", "8-10 samples", "gemma4:e2b", "Mais confiavel que smoke pair", "~77-96 min; provavel overnight se STT variar"],
+    ["STT small comparison", "2-5 samples", "faster-whisper small", "Medir reducao de ruido PT-BR", "Custo maior de STT; qualidade possivelmente melhor"]
+  ],
+  commands: [
+    ["Gerar TTS", "track_c_dataset", "python tts_generator.py --batch scenarios --output audio_tts"],
+    ["Validar WAV", "track_c_dataset", "python quality_check.py --dataset audio_tts --output quality_report_tts.json"],
+    ["Rebuild labels", "track_c_dataset", "python build_ground_truth.py --scenarios scenarios --audio audio_tts --output ground_truth_tts.json"],
+    ["Testes Track A", "track_a_desktop", "python -m pytest"],
+    ["Testes Track D", "track_d_eval", "python -m pytest"],
+    ["Eval smoke pair", "track_a_desktop", "python eval_harness.py --audio-dir ..\\track_c_dataset\\audio_tts --ground-truth ..\\track_c_dataset\\ground_truth_tts.json --sample-list ..\\track_d_eval\\sample_lists\\tts_smoke_pair.txt --prompt ..\\shared\\prompts\\classifier_v3.txt --model gemma4:e2b --no-transcript-fallback --output ..\\track_d_eval\\reports\\eval_tts_smoke_pair_rerun.json"],
+    ["Dashboard snapshots", "track_d_eval", "python build_dashboard_snapshot.py"]
+  ],
+  validation: [
+    ["Track A pytest", "PASS", "29 passed (+3 novos testes add_to_dataset)", "1 warning conhecido: Pydantic model_versions no schema congelado"],
+    ["Track D pytest", "PASS", "3 passed", "compute_metrics, confusion_matrix e dashboard_snapshot"],
+    ["Dataset JSON", "PASS", "ground_truth_tts.json e quality_report_tts.json carregam", "parse JSON ok"],
+    ["Audio quality", "PASS", "25/25 validos; 25/25 format_ok", "16 kHz mono PCM"],
+    ["Dashboard dependencies", "PASS", "sem rede externa ou bibliotecas remotas", "HTML autocontido"]
+  ]
+};
+
+const pct = v => `${Math.round(v)}%`;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
+function table(headers, rows, opts={}) {
+  return `<table class="${opts.tight?'tight':''}"><thead><tr>${headers.map(h=>`<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(v=>`<td>${v}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+}
+function statusClass(v){ const x=String(v).toLowerCase(); if(x.includes('pass')) return 'pass'; if(x.includes('partial')||x.includes('mitig')) return 'partial'; if(x.includes('fail')) return 'fail'; return 'pending'; }
+function barSvg(items, max, title) {
+  const w=620,h=260,l=76,b=38,t=24,plotW=w-l-20,plotH=h-t-b;
+  const step=plotW/items.length;
+  const bars=items.map(([label,val],i)=>{ const bh=plotH*(val/max); const x=l+i*step+step*.18; const y=t+plotH-bh; return `<rect x="${x}" y="${y}" width="${step*.58}" height="${bh}" fill="#0f3d73"/><text class="svg-label" x="${x+step*.29}" y="${h-12}" text-anchor="middle">${label}</text><text class="svg-label" x="${x+step*.29}" y="${y-6}" text-anchor="middle">${val}</text>`; }).join('');
+  const grid=[0,.25,.5,.75,1].map(p=>`<line class="gridline" x1="${l}" x2="${w-20}" y1="${t+plotH*(1-p)}" y2="${t+plotH*(1-p)}"/><text class="svg-label" x="${l-10}" y="${t+plotH*(1-p)+4}" text-anchor="end">${Math.round(max*p)}</text>`).join('');
+  return `<svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="${title}">${grid}<line class="gridline" x1="${l}" x2="${l}" y1="${t}" y2="${t+plotH}"/><line class="gridline" x1="${l}" x2="${w-20}" y1="${t+plotH}" y2="${t+plotH}"/>${bars}</svg>`;
+}
+
+document.getElementById('tabs').innerHTML = data.tabs.map(([id,label],i)=>`<button class="tab ${i===0?'active':''}" data-tab="${id}">${label}</button>`).join('');
+document.querySelectorAll('.tab').forEach(btn => btn.onclick = () => { document.querySelectorAll('.tab,.view').forEach(el=>el.classList.remove('active')); btn.classList.add('active'); document.getElementById(btn.dataset.tab).classList.add('active'); });
+document.getElementById('kpis').innerHTML = data.kpis.map(k=>`<article class="card kpi"><p>${k[0]}</p><div class="metric">${k[1]}</div><p>${k[2]}</p><div class="bar"><span style="width:${k[3]}%"></span></div></article>`).join('');
+document.getElementById('trackTable').innerHTML = table(['Track','Area','%','Status','Evidencia','Risco'], data.tracks.map(r=>[r[0],r[1],`<strong>${r[2]}</strong><div class="bar"><span style="width:${r[2]}%"></span></div>`,r[3],r[4],r[5]]));
+document.getElementById('pipeline').innerHTML = data.pipeline.map(s=>`<div class="step"><h3>${s[0]}</h3><p>${s[1]}</p><p class="mono small">${s[2]}</p></div>`).join('');
+document.getElementById('progressChart').innerHTML = barSvg(data.tracks.map(t=>[t[0],t[2]]),100,'Progresso por track');
+document.getElementById('riskTable').innerHTML = table(['Risco','Severidade','Evidencia','Mitigacao'], data.risks.map(r=>[r[0],`<span class="status ${r[1]=='Alto'?'fail':'partial'}">${r[1]}</span>`,r[2],r[3]]));
+document.getElementById('metricTable').innerHTML = table(['Run','Modelo','Prompt','STT','N','Esperado','Observado','Acc','F1 danger','FP danger legit','Lat media','Lat total','Resultado','Fonte','Limite'], data.metricRuns.map(r=>[`<code>${r.run}</code>`,`<code>${r.model}</code>`,`<code>${r.prompt}</code>`,r.stt,r.samples,r.expected,r.observed,r.accuracy.toFixed(3),r.f1Danger.toFixed(3),r.falseDanger.toFixed(3),`${r.meanLatency.toFixed(3)}s`,`${r.totalLatency.toFixed(3)}s`,`<span class="status ${statusClass(r.result)}">${r.result}</span>`,`<code>${r.source}</code>`,r.limitation]), {tight:true});
+document.getElementById('latencyChart').innerHTML = barSvg(data.metricRuns.map(r=>[r.run.replace('eval_','').replace('_gemma4',''),Math.round(r.meanLatency)]),600,'Latencia media por run');
+document.getElementById('confusion').innerHTML = `<div style="margin-bottom:8px"><strong>Pos-mitigacao</strong> — <code>eval_tts_smoke_pair_after_mitigations</code> (2 amostras, STT real, gemma4:e2b)</div><div class="matrix"><div></div><div class="head">Pred safe</div><div class="head">Pred danger</div><div class="head">True safe</div><div class="hot">1 TN</div><div class="cold">0 FP</div><div class="head">True danger</div><div class="cold">0 FN</div><div class="hot">1 TP</div></div><p class="small" style="margin-top:8px">Pre-mitigacao (<code>eval_tts_smoke_pair_gemma4</code>): True safe → Pred danger (1 FP). Mitigacao corrigiu esse caso especifico.</p>`;
+document.getElementById('metricNotes').innerHTML = `<div class="note"><strong>Melhor evidencia atual:</strong> o run pos-mitigacao <code>eval_tts_smoke_pair_after_mitigations</code> usa audio TTS + STT real + gemma4:e2b. Accuracy 1.000, FP danger 0.000 — mas sao apenas 2 amostras. Nao e benchmark final.</div><p style="margin-top:8px">A mitigacao concreta foi: suprimir <code>financial_request</code> sem suporte lexical explicito. Isso corrigiu o falso danger em <code>legit_family_001.wav</code> sem regredir o verdadeiro danger em <code>scam_authority_001.wav</code>.</p>`;
+document.getElementById('formulaTable').innerHTML = table(['Metrica','Formula','Aplicacao atual'], data.formulas.map(f=>[`<strong>${f[0]}</strong>`,`<div class="formula">${f[1]}</div>`,f[2]]), {tight:true});
+document.getElementById('metricSources').innerHTML = table(['Run','Arquivo bruto','Relatorio/Fonte','Observacao'], data.metricRuns.map(r=>[`<code>${r.run}</code>`,`<code>${r.raw}</code>`,`<code>${r.source}</code>`,r.limitation]), {tight:true});
+document.getElementById('datasetKpis').innerHTML = data.datasetKpis.map(k=>`<article class="card"><p>${k[0]}</p><div class="metric">${k[1]}</div><p>${k[2]}</p></article>`).join('');
+document.getElementById('datasetChart').innerHTML = barSvg(data.datasetBars,25,'Distribuicao do dataset');
+document.getElementById('signalTable').innerHTML = table(['Sinal','Severidade','Onde aparece','Observacao'], data.signals.map(s=>[s[0],s[1],s[2],s[3]]), {tight:true});
+document.getElementById('newSamples').innerHTML = table(['ID','Tipo','Idioma','Label','Objetivo tecnico'], data.newSamples, {tight:true});
+document.getElementById('experimentTable').innerHTML = table(['ID','Tipo','Modelo','Prompt','Input','STT','Resultado','Achado'], data.experiments.map(e=>[e[0],e[1],`<code>${e[2]}</code>`,`<code>${e[3]}</code>`,e[4],e[5],`<span class="status ${statusClass(e[6])}">${e[6]}</span>`,e[7]]), {tight:true});
+document.getElementById('evidenceTable').innerHTML = table(['Area','Status','Evidencia'], data.evidence.map(e=>[e[0],e[1],e[2]]));
+document.getElementById('filesTable').innerHTML = table(['Arquivo','Uso'], data.files.map(f=>[`<code>${f[0]}</code>`,f[1]]));
+document.getElementById('supported').innerHTML = data.supported.map(x=>`<p class="note">${x}</p>`).join('');
+document.getElementById('unsupported').innerHTML = data.unsupported.map(x=>`<p class="warnbox">${x}</p>`).join('');
+document.getElementById('nextRuns').innerHTML = table(['Run','N','Config','Pergunta respondida','Custo/Risco'], data.nextRuns);
+document.getElementById('commands').innerHTML = table(['Tarefa','Diretorio','Comando'], data.commands.map(c=>[c[0],`<code>${c[1]}</code>`,`<span class="cmd">${esc(c[2])}</span>`]), {tight:true});
+document.getElementById('validation').innerHTML = table(['Check','Status','Resultado','Observacao'], data.validation.map(v=>[v[0],`<span class="status ${statusClass(v[1])}">${v[1]}</span>`,v[2],v[3]]), {tight:true});
+</script>
+</body>
+</html>

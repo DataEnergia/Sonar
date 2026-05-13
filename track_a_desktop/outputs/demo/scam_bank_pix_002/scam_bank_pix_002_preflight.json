@@ -1,0 +1,36 @@
+{
+  "ok": true,
+  "model_name": "gemma4:e2b",
+  "language": "pt-BR",
+  "whisper_model": "tiny",
+  "checks": [
+    {
+      "name": "audio_file",
+      "status": "pass",
+      "message": "Audio file is readable: ..\\track_c_dataset\\audio_tts\\scam_bank_pix_002.wav",
+      "duration_seconds": 17.268
+    },
+    {
+      "name": "prompt",
+      "status": "pass",
+      "message": "Prompt file loaded: ..\\shared\\prompts\\classifier_v3.txt",
+      "bytes": 4491
+    },
+    {
+      "name": "language",
+      "status": "pass",
+      "message": "Language accepted: pt-BR"
+    },
+    {
+      "name": "faster_whisper",
+      "status": "pass",
+      "message": "faster-whisper import ok; requested model=tiny"
+    },
+    {
+      "name": "ollama_model",
+      "status": "pass",
+      "message": "Ollama model is available: gemma4:e2b"
+    }
+  ],
+  "recommended_command": "python pipeline.py --audio \"..\\track_c_dataset\\audio_tts\\scam_bank_pix_002.wav\" --language pt-BR --output \"C:\\Users\\carlo\\OneDrive\\Documentos\\PROJETOS KEAGLE\\PROJETO-SENTINELA\\track_a_desktop\\outputs\\scam_bank_pix_002_call_report.json\" --model gemma4:e2b --whisper-model tiny --prompt \"..\\shared\\prompts\\classifier_v3.txt\" --log-level INFO --no-transcript-fallback"
+}
