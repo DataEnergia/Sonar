@@ -198,7 +198,7 @@ Required keys:
 - signals_detected: array of strings only
 - risk_level: safe, suspicious, or danger
 - confidence: number between 0 and 1
-- reasoning: max 300 chars; pt-BR if language=pt-BR, English if language=en-US
+- reasoning: max 300 chars; pt-BR if language=pt-BR, English if language=en-US, Spanish if language=es-419
 - suggested_action_for_user: max 150 chars; same language as input
 - needs_deeper_analysis: boolean
 
@@ -255,20 +255,26 @@ def _enforce_language_fields(
 ) -> CallSegmentClassification:
     """Repair obvious language drift in bounded user-facing fields."""
 
-    if segment_input.language.value == "pt-BR" and _looks_english(classification.reasoning):
+    lang = segment_input.language.value
+    if lang == "pt-BR" and _looks_english(classification.reasoning):
         updates = {"reasoning": _portuguese_reasoning(classification.signals_detected)}
         if _looks_english(classification.suggested_action_for_user):
             updates["suggested_action_for_user"] = _portuguese_action(classification.signals_detected)
         return classification.model_copy(update=updates)
-    if segment_input.language.value == "pt-BR" and _looks_english(classification.suggested_action_for_user):
+    if lang == "pt-BR" and _looks_english(classification.suggested_action_for_user):
         return classification.model_copy(update={"suggested_action_for_user": _portuguese_action(classification.signals_detected)})
-    if segment_input.language.value == "en-US" and _looks_portuguese(classification.reasoning):
+    if lang == "en-US" and _looks_portuguese(classification.reasoning):
         updates = {"reasoning": _english_reasoning(classification.signals_detected)}
         if _looks_portuguese(classification.suggested_action_for_user):
             updates["suggested_action_for_user"] = _english_action(classification.signals_detected)
         return classification.model_copy(update=updates)
-    if segment_input.language.value == "en-US" and _looks_portuguese(classification.suggested_action_for_user):
+    if lang == "en-US" and _looks_portuguese(classification.suggested_action_for_user):
         return classification.model_copy(update={"suggested_action_for_user": _english_action(classification.signals_detected)})
+    if lang == "es-419" and not _looks_spanish(classification.reasoning):
+        updates = {"reasoning": _spanish_reasoning(classification.signals_detected)}
+        if not _looks_spanish(classification.suggested_action_for_user):
+            updates["suggested_action_for_user"] = _spanish_action(classification.signals_detected)
+        return classification.model_copy(update=updates)
     return classification
 
 
@@ -291,46 +297,27 @@ def _suppress_unsupported_signals(
 
 def _has_financial_terms(text: str) -> bool:
     terms = [
-        "pix",
-        "mpix",
-        "dinheiro",
-        "reais",
-        "real",
-        "pagar",
-        "pagamento",
-        "transferencia",
-        "transferência",
-        "deposito",
-        "depósito",
-        "cartao",
-        "cartão",
-        "gift card",
-        "gift cards",
-        "wire",
-        "payment",
-        "pay",
-        "money",
-        "card",
-        "crypto",
+        "pix", "mpix",
+        "dinheiro", "reais", "real",
+        "pagar", "pagamento", "transferencia", "transferência",
+        "deposito", "depósito", "cartao", "cartão",
+        "gift card", "gift cards",
+        "wire", "payment", "pay", "money", "card", "crypto",
+        # Spanish
+        "dinero", "transferencia", "depositar", "depósito",
+        "tarjeta", "efectivo", "pesos", "dolares", "dólares",
+        "bitcoin", "criptomoneda",
     ]
     return any(term in text for term in terms)
 
 
 def _has_financial_request_pattern(text: str) -> bool:
     request_markers = [
-        "faca",
-        "faça",
-        "faz",
-        "fazer",
-        "envie",
-        "manda",
-        "mande",
-        "pague",
-        "pagar",
-        "transfira",
-        "read the",
-        "send",
-        "buy",
+        "faca", "faça", "faz", "fazer",
+        "envie", "manda", "mande", "pague", "pagar", "transfira",
+        "read the", "send", "buy",
+        # Spanish
+        "haga", "envíe", "mande", "deposite", "transfiera", "compre",
     ]
     return _has_financial_terms(text) and any(marker in text for marker in request_markers)
 
@@ -395,3 +382,22 @@ def _english_action(signals: list[Any]) -> str:
     if not signals:
         return "Continue carefully and verify sensitive requests through official channels."
     return "Pause the call and verify through an official channel before acting."
+
+
+def _looks_spanish(text: str) -> bool:
+    lowered = text.lower()
+    markers = ["llamada", "banco", "puede", "sugiere", "posible", "riesgo", "datos", "señales", "canal"]
+    return sum(1 for marker in markers if marker in lowered) >= 2
+
+
+def _spanish_reasoning(signals: list[Any]) -> str:
+    if not signals:
+        return "El fragmento no muestra señales claras de estafa. De todos modos, confirme datos sensibles por canales oficiales."
+    signal_text = ", ".join(_signal_value(signal) for signal in signals[:4])
+    return f"El fragmento puede indicar riesgo por señales como {signal_text}. Verifique por un canal oficial antes de actuar."
+
+
+def _spanish_action(signals: list[Any]) -> str:
+    if not signals:
+        return "Continúe con cautela y confirme solicitudes sensibles por canales oficiales."
+    return "Pause la llamada y verifique por un canal oficial antes de actuar."

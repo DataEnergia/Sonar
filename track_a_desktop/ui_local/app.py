@@ -353,7 +353,7 @@ def _index_html() -> str:  # noqa: PLR0915
       <div class="config-body" id="config-body">
         <div class="row2">
           <div><label>Idioma</label>
-            <select id="cfg-lang"><option value="pt-BR">pt-BR</option><option value="en-US">en-US</option></select>
+            <select id="cfg-lang"><option value="pt-BR">pt-BR</option><option value="en-US">en-US</option><option value="es-419">es-419</option></select>
           </div>
           <div><label>Whisper</label>
             <select id="cfg-whisper"><option>tiny</option><option>small</option></select>

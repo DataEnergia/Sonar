@@ -77,6 +77,7 @@ class Language(str, Enum):
 
     PT_BR = "pt-BR"
     EN_US = "en-US"
+    ES_419 = "es-419"
 
 
 class CallSegmentInput(BaseModel):

@@ -27,6 +27,7 @@ Call `classify_call_segment` with arguments matching this shape:
 
 If `language` is `pt-BR`, `reasoning` and `suggested_action_for_user` must be in Brazilian Portuguese.
 If `language` is `en-US`, `reasoning` and `suggested_action_for_user` must be in English.
+If `language` is `es-419`, `reasoning` and `suggested_action_for_user` must be in Latin American Spanish.
 
 # The ten allowed signals
 
