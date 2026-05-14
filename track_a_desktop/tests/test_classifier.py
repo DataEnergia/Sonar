@@ -5,7 +5,14 @@ from __future__ import annotations
 
 from shared.schemas.classification import CallSegmentClassification, CallSegmentInput, ScamSignal
 
-from classifier import GemmaClassifier, _enforce_language_fields, _normalize_arguments, _suppress_unsupported_signals
+from classifier import (
+    GemmaClassifier,
+    _enforce_language_fields,
+    _normalize_arguments,
+    _suppress_unsupported_signals,
+    _has_personal_data_request_pattern,
+    _has_personal_data_terms,
+)
 
 
 def test_normalize_signal_objects_from_ollama() -> None:
@@ -137,6 +144,76 @@ def test_suppress_financial_request_without_financial_terms() -> None:
 
     assert ScamSignal.FINANCIAL_REQUEST not in repaired.signals_detected
     assert ScamSignal.EMOTIONAL_MANIPULATION in repaired.signals_detected
+
+
+def test_adds_personal_data_request_for_confirmar_dados() -> None:
+    """'confirmar dados da conta' missed by LLM should be recovered by lexical check."""
+    classification = CallSegmentClassification(
+        segment_id="seg_1",
+        transcript_excerpt="preciso confirmar rapidamente alguns dados de sua conta e o collo que vai",
+        signals_detected=[ScamSignal.URGENCY_PRESSURE],
+        risk_level="suspicious",
+        confidence=0.9,
+        reasoning="Trecho de teste.",
+        suggested_action_for_user="Confirme por canal oficial.",
+        needs_deeper_analysis=False,
+    )
+    segment_input = CallSegmentInput(
+        segment_id="seg_1",
+        transcript="debitado, preciso confirmar rapidamente alguns dados de sua conta e o collo que vai",
+        language="pt-BR",
+    )
+
+    repaired = _suppress_unsupported_signals(classification, segment_input)
+
+    assert ScamSignal.PERSONAL_DATA_REQUEST in repaired.signals_detected
+    assert ScamSignal.URGENCY_PRESSURE in repaired.signals_detected
+
+
+def test_adds_personal_data_request_for_sms_otp_pattern() -> None:
+    """'chegar por SMS' without explicit 'código' should recover personal_data_request via OTP pattern."""
+    classification = CallSegmentClassification(
+        segment_id="seg_1",
+        transcript_excerpt="chegar por SMS, se não validamos a alguns minutos a operação pode ser aprovada.",
+        signals_detected=[ScamSignal.URGENCY_PRESSURE],
+        risk_level="suspicious",
+        confidence=0.85,
+        reasoning="Trecho de teste.",
+        suggested_action_for_user="Confirme por canal oficial.",
+        needs_deeper_analysis=False,
+    )
+    segment_input = CallSegmentInput(
+        segment_id="seg_1",
+        transcript="chegar por SMS, se não validamos a alguns minutos a operação pode ser aprovada automaticamente.",
+        language="pt-BR",
+    )
+
+    repaired = _suppress_unsupported_signals(classification, segment_input)
+
+    assert ScamSignal.PERSONAL_DATA_REQUEST in repaired.signals_detected
+
+
+def test_suppresses_personal_data_request_without_data_terms() -> None:
+    """personal_data_request added by LLM with no supporting data vocabulary should be removed."""
+    classification = CallSegmentClassification(
+        segment_id="seg_1",
+        transcript_excerpt="Boa tarde, tudo bem com a senhora?",
+        signals_detected=[ScamSignal.PERSONAL_DATA_REQUEST],
+        risk_level="danger",
+        confidence=0.7,
+        reasoning="Trecho de teste.",
+        suggested_action_for_user="Confirme por canal oficial.",
+        needs_deeper_analysis=False,
+    )
+    segment_input = CallSegmentInput(
+        segment_id="seg_1",
+        transcript="Boa tarde, tudo bem com a senhora?",
+        language="pt-BR",
+    )
+
+    repaired = _suppress_unsupported_signals(classification, segment_input)
+
+    assert ScamSignal.PERSONAL_DATA_REQUEST not in repaired.signals_detected
 
 
 def test_adds_financial_request_for_stt_pix_variant() -> None:

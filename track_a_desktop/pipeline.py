@@ -134,9 +134,11 @@ def main(argv: list[str] | None = None) -> int:
 
 def _build_history_summary(classifications: list[CallSegmentClassification]) -> str:
     recent = classifications[-3:]
-    risks = ", ".join(classification.risk_level.value for classification in recent)
-    signals = sorted({signal.value for classification in recent for signal in classification.signals_detected})
-    return f"Recent risks: {risks}. Signals so far: {signals}."
+    risks = ", ".join(c.risk_level.value for c in recent)
+    signals = sorted({s.value for c in recent for s in c.signals_detected})
+    # Include last two transcript excerpts so the LLM can resolve phrases split across segment boundaries
+    excerpts = " | ".join(c.transcript_excerpt[:80] for c in recent[-2:])
+    return f"Recent risks: {risks}. Signals so far: {signals}. Prior transcript: {excerpts}"
 
 
 def _empty_call_state(call_id: str) -> CallState:

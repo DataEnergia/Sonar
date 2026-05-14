@@ -290,9 +290,74 @@ def _suppress_unsupported_signals(
         signals.append(ScamSignal.FINANCIAL_REQUEST)
     if any(_signal_value(signal) == "financial_request" for signal in signals) and not _has_financial_terms(transcript):
         signals = [signal for signal in signals if _signal_value(signal) != "financial_request"]
+    # personal_data_request: recover when OTP/SMS or data-confirmation pattern is present but LLM missed it
+    if not any(_signal_value(signal) == "personal_data_request" for signal in signals) and _has_personal_data_request_pattern(transcript):
+        signals.append(ScamSignal.PERSONAL_DATA_REQUEST)
+    # personal_data_request: suppress when no personal-data vocabulary is present at all
+    if any(_signal_value(signal) == "personal_data_request" for signal in signals) and not _has_personal_data_terms(transcript):
+        signals = [signal for signal in signals if _signal_value(signal) != "personal_data_request"]
     if signals == list(classification.signals_detected):
         return classification
     return classification.model_copy(update={"signals_detected": signals})
+
+
+def _has_personal_data_terms(text: str) -> bool:
+    """Return True when the transcript contains personal/auth-data vocabulary."""
+    terms = [
+        # Portuguese
+        "sms", "código", "codigo", "senha", "cpf", "rg", "otp",
+        "dados bancários", "dados bancarios",
+        "informações pessoais", "informacoes pessoais",
+        "número do cartão", "numero do cartao",
+        "código de verificação", "codigo de verificacao",
+        "dados", "informações", "informacoes",
+        # English
+        "password", "pin", "verification code", "security code", "social security",
+        # Spanish
+        "contraseña", "clave", "cuil", "curp", "datos personales", "datos bancarios",
+    ]
+    return any(term in text for term in terms)
+
+
+def _has_personal_data_request_pattern(text: str) -> bool:
+    """Return True when text shows a request for personal data or OTP code.
+
+    Catches two common STT failure modes: (a) 'código' garbled so only 'sms'
+    survives, (b) 'confirmar dados da conta' missed by the LLM under urgency framing.
+    """
+    sms_otp = "sms" in text and any(
+        m in text
+        for m in [
+            "chegar", "chegou", "validar", "validamos", "código", "codigo",
+            "confirmar", "confirme", "enviamos", "enviado", "receber", "recebeu",
+            "code", "verify",
+        ]
+    )
+    pt_data_confirm = any(
+        v in text
+        for v in [
+            "confirmar", "confirme", "informe", "fornece", "forneça",
+            "me passa", "me diz", "validar", "valide",
+        ]
+    ) and any(
+        n in text
+        for n in ["dados", "informações", "informacoes", "conta", "senha", "código", "codigo", "cpf"]
+    )
+    en_data = (
+        "verification code" in text
+        or ("sms" in text and "code" in text)
+        or (
+            any(v in text for v in ["confirm your", "provide your", "give me your", "what is your"])
+            and any(n in text for n in ["password", "pin", "account", "social security"])
+        )
+    )
+    es_data = (
+        "sms" in text and any(m in text for m in ["código", "codigo", "clave", "validar", "confirmar"])
+    ) or (
+        any(v in text for v in ["confirme", "proporcione", "dígame", "digame"])
+        and any(n in text for n in ["contraseña", "clave", "cuil", "curp", "datos", "cuenta"])
+    )
+    return sms_otp or pt_data_confirm or en_data or es_data
 
 
 def _has_financial_terms(text: str) -> bool:
